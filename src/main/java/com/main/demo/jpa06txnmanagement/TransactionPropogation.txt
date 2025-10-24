@@ -1,0 +1,93 @@
+/*
+==================================================================
+  Spring @Transactional Propagation Summary (Quick Reference)
+==================================================================
+
+Syntax: @Transactional(propagation = Propagation.LEVEL)
+
+The main question propagation answers is:
+"What happens if a @Transactional method calls another @Transactional method?"
+
+---
+### 1. REQUIRED (Default)
+  @Transactional(propagation = Propagation.REQUIRED)
+- "I need a transaction."
+- If one exists, I'll join it.
+- If one does NOT exist, I'll create a new one.
+- Use Case: The default for 99% of your service methods.
+
+---
+### 2. REQUIRES_NEW
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+- "I *always* need my *own* new transaction."
+- If one exists, it gets paused (suspended).
+- A brand new, independent transaction is created.
+- The new transaction commits/rolls back separately.
+- The old transaction then resumes.
+- Use Case: Auditing, logging. Tasks that must commit
+  even if the main (outer) transaction fails.
+
+---
+### 3. NESTED
+  @Transactional(propagation = Propagation.NESTED)
+- "I want to be part of the existing transaction, but
+  as a sub-transaction (like a savepoint)."
+- If one exists, it creates an inner "nested" transaction.
+- If the nested transaction fails, it rolls back *only*
+  to its savepoint. The outer transaction can continue.
+- If the outer transaction fails, *everything* rolls back.
+- If no transaction exists, it acts just like REQUIRED.
+- Use Case: Trying a sub-task that might fail without
+  dooming the whole operation.
+- NOTE: Not all DBs/JPA providers support this.
+
+---
+### 4. SUPPORTS
+  @Transactional(propagation = Propagation.SUPPORTS)
+- "I don't care, but I'll join one if it's there."
+- If one exists, I'll join it.
+- If one does NOT exist, I'll run *without* any transaction.
+- Use Case: Read-only methods (e.g., findById) that
+  are safe to run in a transaction but don't need one.
+
+---
+### 5. NOT_SUPPORTED
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+- "I *must* run *without* a transaction."
+- If one exists, it gets paused (suspended).
+- The method runs non-transactionally.
+- The old transaction resumes after.
+- Use Case: Long-running tasks, non-DB logic.
+
+---
+### 6. MANDATORY
+  @Transactional(propagation = Propagation.MANDATORY)
+- "I *demand* an existing transaction."
+- If one exists, I'll join it.
+- If one does NOT exist, I'll throw an Exception.
+- Use Case: Internal "helper" methods that *must* only
+  be called as part of an existing transactional process.
+
+---
+### 7. NEVER
+  @Transactional(propagation = Propagation.NEVER)
+- "I *forbid* any existing transaction."
+- If one exists, I'll throw an Exception.
+- If one does NOT exist, I'll run non-transactionally.
+- Use Case: A safety check for methods that must *never*
+  be part of a transaction.
+
+==================================================================
+  CRITICAL REMINDER: The Proxy Problem (Self-Invocation)
+==================================================================
+- Transaction rules (like REQUIRES_NEW) ONLY work when the
+  call comes from an *external* object (e.g., Controller -> Service
+  or ServiceA -> ServiceB).
+-
+- If you call a @Transactional method from *within the same
+  class* (e.g., this.myOtherMethod()), the proxy is BYPASSED
+  and the propagation rule is IGNORED.
+-
+- **Fix:** Move the method to a separate service/bean
+  and @Autowire it.
+*/
